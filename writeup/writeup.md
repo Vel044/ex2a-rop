@@ -45,7 +45,7 @@
 32 位进程的地址空间由内核用 `mm_struct` / `vm_area_struct` 组织，代码、数据、共享库各占一段。
 本实验的七道题，攻击的都只是其中两段：**代码段**（现成的 `system`、`gets`、`int 0x80`）与**数据段**（bss）。
 
-![Linux 进程虚拟内存的组织方式：`task_struct → mm_struct → vm_area_struct` 描述每一段虚拟内存（来源：课件 P6）](figures/lecture-p06-memlayout.png){width=12.5cm}
+![Linux 进程虚拟内存的组织方式：`task_struct → mm_struct → vm_area_struct` 描述每一段虚拟内存（来源：课件 P6）](figures/lecture-p06-memlayout.png)
 
 
 ---
@@ -112,7 +112,7 @@ int main(void) {
 - 被调函数的序言是 `push ebp; mov ebp, esp; sub esp, N`，尾声是 `leave; ret`（等价 `mov esp, ebp; pop ebp; ret`）；
 - 参数放在**栈**上而不是寄存器里，这是 32 位与 RISC 的最大区别，也正是"伪造栈帧"能成立的前提。
 
-![x86 函数调用约定：caller 压参、`call` 等价于 `push 返回地址; jmp`，callee 的序言/尾声就是上面三条指令（来源：课件 P15）](figures/lecture-p15-calling.png){width=13.2cm}
+![x86 函数调用约定：caller 压参、`call` 等价于 `push 返回地址; jmp`，callee 的序言/尾声就是上面三条指令（来源：课件 P15）](figures/lecture-p15-calling.png)
 
 `gets(buf)` 不检查长度，会一路写穿 `buf` → 保存的 ebp → 返回地址，于是"覆盖返回地址"就等于"劫持 `eip`"。
 
@@ -189,7 +189,7 @@ $1 = 0x40800d28
 随后的 `call` 会把返回地址压栈，于是 `system` 看到的 `[esp+4]` 正是这个指针 —— 参数天然对齐，
 **不需要额外的假返回地址**（这一点与第 5 章的 ret2libc1 不同）。
 
-![ret2text 的覆盖方案：前 0x70 字节（0x6c 垃圾 + 4 字节 ebp）填满后，下一个 4 字节就落在 main() 的返回地址上（来源：课件 P22）](figures/lecture-p22-ret2text.png){width=13.2cm}
+![ret2text 的覆盖方案：前 0x70 字节（0x6c 垃圾 + 4 字节 ebp）填满后，下一个 4 字节就落在 main() 的返回地址上（来源：课件 P22）](figures/lecture-p22-ret2text.png)
 
 ```python
 payload = flat(b"A" * 0x70, p32(0x0804863a))
@@ -234,7 +234,7 @@ int main(void) {
 思路：payload 开头放 shellcode（长度 44 字节 < 100，`strncpy` 会把它一起搬过去），
 中间填满到 0x70，最后把返回地址改成 `0x0804a080`。
 
-![ret2shellcode 的覆盖方案：payload 开头放 shellcode，`strncpy` 把它搬进 bss 的 buf2，返回地址改指 buf2（来源：课件 P28）](figures/lecture-p28-shellcode.png){width=13.2cm}
+![ret2shellcode 的覆盖方案：payload 开头放 shellcode，`strncpy` 把它搬进 bss 的 buf2，返回地址改指 buf2（来源：课件 P28）](figures/lecture-p28-shellcode.png)
 
 **踩到的坑：`.bss` 到底能不能执行？**
 
@@ -288,7 +288,7 @@ eax = 0x0b    ebx = &"/bin/sh"    ecx = 0    edx = 0    然后 int 0x80
 
 课件里给的过程很直观——先在 `.rodata` 里 `grep` 到 `"/bin/sh"`，再用 `ROPgadget` 过滤出需要的 `pop` 与 `int 0x80`：
 
-![课件里定位要素的过程：`.rodata` 中找 `"/bin/sh"`，再用 ROPgadget 过滤 pop / int（来源：课件 P35）](figures/lecture-p35-syscall.png){width=15cm}
+![课件里定位要素的过程：`.rodata` 中找 `"/bin/sh"`，再用 ROPgadget 过滤 pop / int（来源：课件 P35）](figures/lecture-p35-syscall.png)
 
 **gadget 搜索**：
 
@@ -305,7 +305,7 @@ $ grep -abo "/bin/sh" rop
 
 **payload**：
 
-![ret2syscall 的 ROP 链：先用 gadget 把 eax/ebx/ecx/edx 摆好，再 `int 0x80` 触发 execve](figures/fig-ret2syscall.png){width=14.5cm}
+![ret2syscall 的 ROP 链：先用 gadget 把 eax/ebx/ecx/edx 摆好，再 `int 0x80` 触发 execve](figures/fig-ret2syscall.png)
 
 链路执行时 `esp` 依次"吃掉"这些值，等价于把寄存器摆好后执行一次系统调用。
 注意 `int 0x80` 后面不需要额外地址：`execve` 成功就不返回，失败才会继续 `ret`。
@@ -334,7 +334,7 @@ $ grep -abo "/bin/sh" rop
 `[esp+4]`。所以用 `ret` 进入 `system` 时，栈必须摆成下面这样：`[esp]` 是 `system` 的返回地址
 （随便填），`[esp+4]` 才是参数。
 
-![ret2libc1 的覆盖方案：返回地址处放 system 地址，紧跟一个占位返回地址，再跟参数指针；system 只按 cdecl 读 [esp+4]（来源：课件 P46）](figures/lecture-p46-libc1.png){width=13.2cm}
+![ret2libc1 的覆盖方案：返回地址处放 system 地址，紧跟一个占位返回地址，再跟参数指针；system 只按 cdecl 读 [esp+4]（来源：课件 P46）](figures/lecture-p46-libc1.png)
 
 ```python
 payload = flat(b"A"*0x70, p32(0x08048460), p32(0xcccccccc), p32(0x08048720))
@@ -364,7 +364,7 @@ payload = flat(b"A"*0x70, p32(0x08048460), p32(0xcccccccc), p32(0x08048720))
 
 **payload（第一次输入）**：
 
-![ret2libc2 的覆盖方案：gets → pop ebx; ret → system；中间的 pop 吃掉 gets 的参数，顺便让 esp 停在 system 的参数位置（来源：课件 P53）](figures/lecture-p53-libc2.png){width=13.2cm}
+![ret2libc2 的覆盖方案：gets → pop ebx; ret → system；中间的 pop 吃掉 gets 的参数，顺便让 esp 停在 system 的参数位置（来源：课件 P53）](figures/lecture-p53-libc2.png)
 
 执行流：`main` 返回 → `gets(buf2)`（等第二次输入）→ `pop ebx`（吃掉 buf2）→ `ret` 到 `system`
 → 此时 `[esp+4]` 还是 `buf2` → `system("/bin/sh")`。
@@ -412,7 +412,7 @@ system            = 0x48180
 注意第三个字段必须是"返回地址"，即 `main`，这样 `puts` 打完泄露值后会**重新回到 main**，
 程序可以再溢出一次（讲义称之为"两次劫持"）。
 
-![ret2libc3 第一阶段：puts 打印 __libc_start_main@got 的内容，返回地址指向 main 以便二次溢出（来源：课件 P67）](figures/lecture-p67-libc3.png){width=13.2cm}
+![ret2libc3 第一阶段：puts 打印 __libc_start_main@got 的内容，返回地址指向 main 以便二次溢出（来源：课件 P67）](figures/lecture-p67-libc3.png)
 
 ```
 泄露输出示例：leak = 0x40863560 → libc_base = 0x40842000
@@ -518,7 +518,7 @@ int main() {
 `JMPREL(.rel.plt)` 找 `Elf32_Rel`，再顺着 `r_info` 找到 `Elf32_Sym`，再用 `st_name`
 去 `STRTAB` 找符号名，`dlsym` 出来，**把结果写回 `r_offset` 指向的 GOT 槽，然后跳到它**。
 
-![延迟绑定的完整路径：第一次调用时 GOT 里还是桩地址，解析完才写回真实地址](figures/fig-delay-binding.png){width=15cm}
+![延迟绑定的完整路径：第一次调用时 GOT 里还是桩地址，解析完才写回真实地址](figures/fig-delay-binding.png)
 
 关键点：**动态链接器并不检查这些结构是不是程序原始自带的**。
 只要 `PLT0`、`GOT[1]`、`GOT[2]` 是真实的，`JMPREL` 里指向的那条"重定位"可以是我们伪造的。
@@ -539,7 +539,7 @@ typedef struct { Elf32_Word st_name; Elf32_Addr st_value;
 - 伪造 `Elf32_Sym`：`st_name` = 假 `Elf32_Sym` 到 "system" 字符串的相对偏移；
 - 字符串表里放 `"system\0"`。
 
-![伪造的三件套及其引用关系：`r_info` 指向假 `Elf32_Sym`，`st_name` 指向字符串 "system"](figures/fig-fake-reloc.png){width=13.2cm}
+![伪造的三件套及其引用关系：`r_info` 指向假 `Elf32_Sym`，`st_name` 指向字符串 "system"](figures/fig-fake-reloc.png)
 
 然后调用 `PLT0`，**重定位下标**要改成"假 `Elf32_Rel` 相对 `JMPREL` 的偏移"：
 
@@ -768,7 +768,7 @@ uid=0(root) gid=0(root) groups=0(root)
 
 ## 10. 总结
 
-![七道题构成的 ROP 阶梯：每一级都在补上一级缺少的"要素"](figures/fig-ladder.png){width=16cm}
+![七道题构成的 ROP 阶梯：每一级都在补上一级缺少的"要素"](figures/fig-ladder.png)
 
 - 6 道基础题串起了 ROP 的完整阶梯：
   **复用现成调用 → 自己提供代码 → 自己提供系统调用 → 复用 libc 函数 → 自己补参数/字符串 → 自己泄露基址**；
