@@ -212,9 +212,29 @@ buf → 返回地址 = 0x6c + 4 = 0x70 = 112
 对齐空隙并不固定：进入 `main` 时 `esp` 的对齐不同，它就可能是 0/4/8/12，偏移随之变化。
 ret2libc3 第二次进 `main` 时就是 0x68（见第 7 章）。
 
-实测（`scripts/gdb32.sh` 断在 `call gets`）：
+实测：`scripts/gdb32.sh` 把 qemu 的 gdbstub 和 gdb 连起来，只有十几行：
 
+```bash
+#!/usr/bin/env bash
+# 用 qemu-i386-static 的 gdbstub 调试 32 位目标（Apple Silicon 的 Docker 里 ptrace 用不了）
+# 用法:
+#   ./scripts/gdb32.sh challenges/ret2text/ret2text
+#   ./scripts/gdb32.sh challenges/ret2text/ret2text -ex "b *0x80486ae" -ex c -ex "p/x \$ebp" -ex "x/wx \$esp"
+set -euo pipefail
+cd "$(dirname "$0")/.."
+BIN="${1:?用法: gdb32.sh <bin> [gdb -ex ...]}"
+shift || true
+PORT="${PORT:-1234}"
+qemu-i386-static -g "$PORT" "$BIN" >/dev/null 2>&1 &
+QPID=$!
+trap 'kill "$QPID" 2>/dev/null || true' EXIT
+sleep 0.5
+gdb-multiarch -q "$BIN" -ex "set architecture i386" -ex "target remote localhost:$PORT" "$@"
 ```
+
+断在 `call gets` 上量一次：
+
+```bash
 $ ./scripts/gdb32.sh challenges/ret2text/ret2text \
       -ex "b *0x80486ae" -ex "c" -ex "p/x \$ebp" -ex "x/wx \$esp" \
       -ex "p/x \$ebp - *(unsigned int*)\$esp"
@@ -224,8 +244,8 @@ $1 = 0x408006e8                     ; ebp
 $2 = 0x6c                           ; ebp - buf = 0x6c
 ```
 
-注意这里算的是 `ebp` 减 **`[esp]` 里存的值**（`buf` 的地址），不是减 `esp` 本身——
-`esp` 比 `buf` 还低 `0x1c`（出参区 + 填充），所以直接拿 `esp` 相减会得到负数。
+`0x80486ae` 是反汇编里 `call gets@plt` 那条指令的代码段地址；断在这里读出 `ebp` 和 `buf`，
+相减即 `ebp - buf = 0x6c`，再加 4 字节就是返回地址的偏移 `0x70`。
 
 ### 2.4 动手前先看防护：为什么不能写 shellcode
 
