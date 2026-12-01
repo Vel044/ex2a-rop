@@ -2,7 +2,7 @@
 
 > 《软件与系统安全》实验 2A　俞乐楠　202628013229090\
 > 日期：2026-11-30\
-> 代码仓库：https://github.com/Vel044/ex2a-rop （提交前请换成实际地址）\
+> 代码仓库：https://github.com/Vel044/ex2a-rop\
 > 代码与脚本：`exploits/`、`scripts/`；运行日志：`evidence/`；演示视频：`俞乐楠_202628013229090_ex2A_play.mp4`
 
 ---

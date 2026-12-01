@@ -2,7 +2,7 @@
 
 > 《软件与系统安全》实验 2A
 > 姓名：俞乐楠　学号：202628013229090
-> 代码仓库：https://github.com/Vel044/ex2a-rop （`git push` 前的占位地址，见文末"仓库说明"）
+> 代码仓库：https://github.com/Vel044/ex2a-rop
 
 本仓库复现了课堂上讲解的 6 道 ROP 题（ret2text / ret2shellcode / ret2syscall / ret2libc1~3），
 并额外完成一道 CTF-Wiki **高级 ROP** 题：**ret2dlresolve（2015 XDCTF pwn200）**。
@@ -132,11 +132,11 @@ Apple Silicon 上 x86 进程是转译执行的，`ptrace` 不可用，直接 `gd
 
 ## 5. 仓库说明
 
+仓库已公开：<https://github.com/Vel044/ex2a-rop>（`main` 分支，按功能分 10 次提交）。
+
 ```bash
-cd 俞乐楠_202628013229090_ex2A_src
-git init && git add . && git commit -m "实验 2A：6 道基础 ROP + ret2dlresolve"
-git remote add origin git@github.com:Vel044/ex2a-rop.git
-git push -u origin main
+git clone https://github.com/Vel044/ex2a-rop.git
+cd ex2a-rop && git log --oneline
 ```
 
-> 提交实验前记得先把上面的占位地址换成你自己真实的仓库地址；助教要求"所有代码必须开源，GitHub/Gitee/GitLab 有完整记录"。
+助教要求"所有代码必须开源，GitHub / Gitee / GitLab 有完整记录"，本仓库满足该要求。
