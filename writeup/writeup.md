@@ -166,36 +166,48 @@ void secure(void) {
 
 ![x86 函数调用约定：caller 压参、`call` 等价于 `push 返回地址; jmp`，callee 的序言/尾声就是上面三条指令（来源：课件 P15）](figures/lecture-p15-calling.png)
 
-以 `ret2text` 的 `main` 为例：
+以 `ret2text` 的 `main` 为例，只需要看懂三条指令：
 
 ```asm
 08048648 <main>:
  8048648: push   %ebp
  8048649: mov    %esp,%ebp
- 804864b: and    $0xfffffff0,%esp     ; 16 字节对齐
- 804864e: add    $0xffffff80,%esp     ; 局部空间 0x80
+ 804864b: and    $0xfffffff0,%esp     ; ① 16 字节对齐
+ 804864e: add    $0xffffff80,%esp     ; ② 给本函数留 0x80 字节
  ...
- 80486a7: lea    0x1c(%esp),%eax     ; buf = esp + 0x1c
+ 80486a7: lea    0x1c(%esp),%eax     ; ③ buf 的起点在 esp+0x1c
+ 80486ab: mov    %eax,(%esp)
  80486ae: call   8048460 <gets@plt>
 ```
 
-设进入 `main` 时 `ebp = E`，则对齐后 `esp = E & ~0xf`，`buf = (E & ~0xf) - 0x80 + 0x1c`，
-于是
+**① `and $0xfffffff0,%esp`：16 字节对齐**
+
+`gcc` 在调用函数前要求 `esp` 是 16 的倍数（SSE 指令的要求）。这条把 `esp` 的低 4 位清零、向下取整，
+可能吃掉 0/4/8/12 字节——`buf` 和 `ebp` 之间那段"空隙"就是这么来的。
+
+**② `add $0xffffff80,%esp`：留 0x80 字节**
+
+`0xFFFFFF80` 就是 `-0x80` 的补码（`0xFFFFFF80 + 0x80 = 0x100000000`，截断成 32 位是 0），
+所以这条等价于 `sub esp, 0x80`。为什么正好 0x80：
+
+- **16 字节**：出参区，`setvbuf` 的 4 个参数就写在这里（`movl $2,0x8(%esp)` 那几条）；
+- **12 字节**：填充；
+- **100 字节**：`char buf[100]`；
+- 合计 `0x10 + 0xc + 0x64 = 0x80`。
+
+**③ `lea 0x1c(%esp),%eax`：`buf` 的起点**
+
+`0x1c` = 16（出参区）+ 12（填充），所以 `buf = esp + 0x1c`。
+
+于是 `buf` 写满 100 字节后，还要再越过对齐空隙和保存的 `ebp`，才够到返回地址：
 
 ```
-buf → ebp       = (E & 0xf) + 0x64
-buf → 返回地址  = (E & 0xf) + 0x68
+buf → ebp      = 0x64（buf）+ 0x8（对齐空隙）= 0x6c
+buf → 返回地址 = 0x6c + 4 = 0x70 = 112
 ```
 
-`__libc_start_main` 在 `call main` 前把 `esp` 对齐到 16，`call` 压 4 字节，所以进入 `main`
-时 `esp % 16 = 0xc`；`push ebp` 后 `E % 16 = 8`，即 `E & 0xf = 8`，得到
-
-```
-buf → ebp = 0x6c,   buf → 返回地址 = 0x70 = 112
-```
-
-这与讲义里 `ebp - s = 0xffffd2d8 - 0xffffd26c = 0x6c` 完全一致。
-**这个偏移依赖于"进入 main 时的栈对齐"**，ret2libc3 里第二次 `ret` 进 `main` 时就变成了 0x68（见第 7 章）。
+对齐空隙并不固定：进入 `main` 时 `esp` 的对齐不同，它就可能是 0/4/8/12，偏移随之变化。
+ret2libc3 第二次进 `main` 时就是 0x68（见第 7 章）。
 
 实测（`scripts/gdb32.sh` 断在 `call gets`）：
 
