@@ -175,10 +175,13 @@ void secure(void) {
  804864b: and    $0xfffffff0,%esp     ; ① 16 字节对齐
  804864e: add    $0xffffff80,%esp     ; ② 给本函数留 0x80 字节
  ...
- 80486a7: lea    0x1c(%esp),%eax     ; ③ buf 的起点在 esp+0x1c
- 80486ab: mov    %eax,(%esp)
- 80486ae: call   8048460 <gets@plt>
+ 80486a7: lea    0x1c(%esp),%eax     ; ③ eax = &buf = esp + 0x1c，只算地址，esp 不变
+ 80486ab: mov    %eax,(%esp)         ; 把 &buf 写到栈顶那个参数槽，esp 也不变
+ 80486ae: call   8048460 <gets@plt>  ; 这时才压返回地址：esp -= 4
 ```
+
+注意这两条指令**都不移动栈指针**：`lea` 只写 `eax`，`mov %eax,(%esp)` 只写内存。
+整段 `main` 里真正改动 `esp` 的只有 `push ebp`、`and`、`add`/`sub esp`、`call` 和 `leave`。
 
 **① `and $0xfffffff0,%esp`：16 字节对齐**
 
