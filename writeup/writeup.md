@@ -115,7 +115,7 @@ $ pwn checksec challenges/ret2text/ret2text
     Debuginfo:  Yes
 ```
 
-讲义给的脚本（原文，一行不多）：
+讲义给的脚本：
 
 ```python
 #!/usr/bin/env python
@@ -128,7 +128,6 @@ sh.interactive()
 ```
 
 **这道题其实只有两个数要确定**：`0x6c + 4`（垃圾要填多长）和 `0x804863a`（返回地址改成什么）。
-下面就把这两个数推出来。
 
 ### 2.2 我想干啥：让它执行 `secure()` 里那条 `system("/bin/sh")`
 
