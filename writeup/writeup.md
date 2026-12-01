@@ -216,12 +216,16 @@ ret2libc3 第二次进 `main` 时就是 0x68（见第 7 章）。
 
 ```
 $ ./scripts/gdb32.sh challenges/ret2text/ret2text \
-      -ex "b *0x80486ae" -ex "c" -ex "p/x \$ebp" -ex "x/wx \$esp"
-Breakpoint 1, 0x080486ae
-$1 = 0x40800d28
-0x40800cbc:     0x40800e28            ; 即 buf 的地址
-(gdb) p/x 0x40800d28 - 0x40800cbc -> 0x6c
+      -ex "b *0x80486ae" -ex "c" -ex "p/x \$ebp" -ex "x/wx \$esp" \
+      -ex "p/x \$ebp - *(unsigned int*)\$esp"
+Breakpoint 1, 0x080486ae in main ()
+$1 = 0x408006e8                     ; ebp
+0x40800660:     0x4080067c          ; [esp] 里存的是 buf 的地址
+$2 = 0x6c                           ; ebp - buf = 0x6c
 ```
+
+注意这里算的是 `ebp` 减 **`[esp]` 里存的值**（`buf` 的地址），不是减 `esp` 本身——
+`esp` 比 `buf` 还低 `0x1c`（出参区 + 填充），所以直接拿 `esp` 相减会得到负数。
 
 ### 2.4 动手前先看防护：为什么不能写 shellcode
 
