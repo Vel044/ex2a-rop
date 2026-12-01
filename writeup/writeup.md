@@ -103,15 +103,16 @@ int main(void)
 
 ```
 $ file challenges/ret2text/ret2text
-ret2text: ELF 32-bit LSB executable, Intel 80386, version 1 (SYSV), dynamically linked,
-          interpreter /lib/ld-linux.so.2, for GNU/Linux 2.6.24, not stripped
-
+challenges/ret2text/ret2text: ELF 32-bit LSB executable, Intel 80386, version 1 (SYSV), dynamically linked, interpreter /lib/ld-linux.so.2, for GNU/Linux 2.6.24, BuildID[sha1]=4f13f004f23ea39d28ca91f2bb83110b4b73713f, with debug_info, not stripped
 $ pwn checksec challenges/ret2text/ret2text
+[*] '/work/challenges/ret2text/ret2text'
     Arch:       i386-32-little
     RELRO:      Partial RELRO
     Stack:      No canary found
     NX:         NX enabled
     PIE:        No PIE (0x8048000)
+    Stripped:   No
+    Debuginfo:  Yes
 ```
 
 讲义给的脚本（原文，一行不多）：
