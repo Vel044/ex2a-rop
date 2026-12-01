@@ -1,0 +1,24 @@
+% ---- 代码块：等宽、可断行 ----
+\usepackage{fvextra}
+\fvset{breaklines=true, breakanywhere=true, fontsize=\small, frame=none}
+\setmonofont[Scale=0.86]{Menlo}
+\setCJKmonofont[Scale=0.86]{PingFang SC}
+
+% ---- 图表标题：中文“图 1”“表 1” ----
+\usepackage[labelsep=quad, font=small, justification=raggedright, singlelinecheck=false]{caption}
+\renewcommand{\figurename}{图}
+\renewcommand{\tablename}{表}
+\setlength{\abovecaptionskip}{6pt}
+\setlength{\belowcaptionskip}{2pt}
+
+% ---- 版面 ----
+\usepackage{microtype}
+\linespread{1.12}
+\setlength{\parskip}{3pt}
+\usepackage{enumitem}
+\setlist{itemsep=2pt, topsep=3pt, parsep=2pt}
+
+% ---- 表格：略小一号，避免尾页只剩两三行 ----
+\usepackage{etoolbox}
+\AtBeginEnvironment{longtable}{\small}
+\renewcommand{\arraystretch}{1.18}
