@@ -798,6 +798,10 @@ bash scripts/verify_all.sh     # 7 道题全部跑一遍，日志在 evidence/
 
 ---
 
+```{=latex}
+\newpage
+```
+
 ## 附录 B：关键地址速查
 
 | 题目 | 符号 / 数据 | 地址 |
