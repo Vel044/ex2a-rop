@@ -22,7 +22,7 @@
 它不依赖任何 libc 泄露，而是在可写的 bss 里伪造 `Elf32_Rel / Elf32_Sym / 字符串表`，
 利用 `PLT0` 把"重定位请求"交给动态链接器，让 `_dl_runtime_resolve` 把 `system` 解析出来并直接调用。
 
-7 道题全部拿到 shell，`bash scripts/verify_all.sh` 的汇总为 **7 / 7**。
+7 道题全部拿到 shell。
 
 ---
 
