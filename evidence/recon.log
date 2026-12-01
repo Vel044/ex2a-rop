@@ -1,0 +1,101 @@
+
+===== 环境 =====
+======================================================================
+实验 2A 环境自检
+======================================================================
+内核      : 6.12.54-linuxkit
+机器      : x86_64
+发行版    : "Ubuntu 22.04.5 LTS"
+glibc     : ldd (Ubuntu GLIBC 2.35-0ubuntu3.18) 2.35
+32 位加载器: /usr/lib/i386-linux-gnu/ld-linux.so.2
+执行方式  : 32 位 ELF 由内核 binfmt_misc + 模拟器执行（本机为 Apple Silicon，无原生 IA32）；
+            所以直接 gdb ./binary 会报 'Couldn't get registers'，需用 scripts/gdb32.sh（qemu gdbstub）
+.bss 可执行: 否（现代内核/容器的 READ_IMPLIES_EXEC 不生效）
+            -> ret2shellcode 需要先运行 scripts/make_data_exec.py 生成数据段可执行的副本
+pwntools  : 4.13.1
+ROPgadget : Version:        ROPgadget v7.7
+======================================================================
+
+===== ret2text =====
+ 804862d:	call   80484f0 <__isoc99_scanf@plt>
+ 8048632:	mov    -0x10(%ebp),%eax
+ 8048635:	cmp    -0xc(%ebp),%eax
+ 8048638:	jne    8048646 <secure+0x49>
+ 804863a:	movl   $0x8048763,(%esp)
+ 8048641:	call   8048490 <system@plt>
+ 8048646:	leave  
+ 8048647:	ret    
+ 804864b:	and    $0xfffffff0,%esp
+ 804864e:	add    $0xffffff80,%esp
+ 80486a7:	lea    0x1c(%esp),%eax
+ 80486ae:	call   8048460 <gets@plt>
+ 80486c4:	leave  
+
+===== ret2shellcode =====
+0804a080 B buf2
+  LOAD           0x000000 0x08048000 0x08048000 0x00768 0x00768 R E 0x1000
+  LOAD           0x000f08 0x08049f08 0x08049f08 0x00128 0x001dc RW  0x1000
+  GNU_STACK      0x000000 0x00000000 0x00000000 0x00000 0x00000 RWE 0x10
+
+===== ret2syscall =====
+484360:/bin/sh
+0x080bb196 : pop eax ; ret
+0x0806eb69 : pop ebx ; pop edx ; ret
+0x0806eb91 : pop ecx ; pop ebx ; ret
+0x0806eb90 : pop edx ; pop ecx ; pop ebx ; ret
+0x0806eb6a : pop edx ; ret
+0x0806eb68 : pop esi ; pop ebx ; pop edx ; ret
+0x08049421 : int 0x80
+
+===== ret2libc1 =====
+08048460 <system@plt>:
+1824:/bin/sh
+
+===== ret2libc2 =====
+0804a080 B buf2
+08048460 <gets@plt>:
+08048490 <system@plt>:
+0x0804843d : pop ebx ; ret
+
+===== ret2libc3 =====
+08048440 <gets@plt>:
+08048460 <puts@plt>:
+0804a024 R_386_JUMP_SLOT   __libc_start_main@GLIBC_2.0
+08048618 T main
+libc: /lib/i386-linux-gnu/libc.so.6
+__libc_start_main = 0x21560
+system            = 0x48180
+/bin/sh           = 0x1bd0d5
+
+===== ret2dlresolve (2015 XDCTF pwn200) =====
+080484f6 <vuln>:
+ 80484f6:	push   %ebp
+ 80484f7:	mov    %esp,%ebp
+ 80484f9:	push   %ebx
+ 80484fa:	sub    $0x74,%esp
+ 80484fd:	call   8048430 <__x86.get_pc_thunk.bx>
+ 8048502:	add    $0x1afe,%ebx
+ 8048508:	mov    -0x8(%ebx),%eax
+ 804850e:	mov    (%eax),%eax
+ 8048510:	sub    $0x8,%esp
+ 8048513:	lea    -0x6c(%ebp),%edx
+ 8048516:	push   %edx
+ 8048517:	push   %eax
+ 8048518:	call   8048380 <setbuf@plt>
+ 804851d:	add    $0x10,%esp
+ 8048520:	sub    $0x4,%esp
+ 8048523:	push   $0x100
+ 8048528:	lea    -0x6c(%ebp),%eax
+ 804852b:	push   %eax
+ 804852c:	push   $0x0
+ 804852e:	call   8048390 <read@plt>
+ 8048533:	add    $0x10,%esp
+ 8048536:	nop
+ 8048537:	mov    -0x4(%ebp),%ebx
+ 804853a:	leave  
+ 804853b:	ret    
+ 0x00000005 (STRTAB)                     0x804826c
+ 0x00000006 (SYMTAB)                     0x80481cc
+ 0x00000002 (PLTRELSZ)                   40 (bytes)
+ 0x00000014 (PLTREL)                     REL
+ 0x00000017 (JMPREL)                     0x8048324

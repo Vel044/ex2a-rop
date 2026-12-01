@@ -1,0 +1,16 @@
+# 运行时产物
+core
+*.core
+qemu_*.core
+__pycache__/
+*.pyc
+
+# ret2shellcode 的数据段可执行副本（由 scripts/make_data_exec.py 生成）
+challenges/ret2shellcode/ret2shellcode_exec
+
+# Docker / macOS
+.DS_Store
+
+# 绘图脚本缓存
+writeup/figures/__pycache__/
+writeup/report.*
