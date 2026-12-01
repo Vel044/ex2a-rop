@@ -98,12 +98,12 @@ bash scripts/verify_all.sh
 | 6 | ret2libc3 | NX | `system` 与 `"/bin/sh"` **都没有** | `puts@plt` 泄 `__libc_start_main@got` → 算 libc 基址 → 二次 ROP 打 `system` | ✅ shell |
 | 7 | ret2dlresolve | NX, Partial RELRO | 二进制里没有 `system`，也没有 libc 泄露点 | 在 bss 伪造 `Elf32_Rel/Elf32_Sym/strtab`，调 `plt0` 让动态链接器解析出 `system` | ✅ shell |
 
-报告正文（19 页 PDF）在 `俞乐楠_202628013229090_ex2A_report.pdf`，
+报告正文（23 页 PDF）在 `俞乐楠_202628013229090_ex2A_report.pdf`，
 源文件是 `writeup/writeup.md`，插图在 `writeup/figures/`（SVG 源 + PNG，可用 `make_figures.py` 重画）。
 
 统一的栈帧位置：`main`（或 `pwn200` 的 `vuln`）里 `buf` 位于 `ebp-0x6c`，
 所以 `buf` → 返回地址的偏移是 **`0x6c + 4 = 0x70`（112）**；
-第 6 题第二次跳回 `main` 时栈对齐变了，偏移是 **0x68**（详见 writeup 第 6 节）。
+ret2libc3 第二次跳回 `main` 时栈对齐变了，偏移是 **0x68**（详见 writeup 第 7 章）。
 
 ## 4. 两个环境相关的问题（重要）
 
@@ -128,7 +128,7 @@ Apple Silicon 上 x86 进程是转译执行的，`ptrace` 不可用，直接 `gd
 ```
 
 `0x80486ae` 是 `call gets` 的位置，此时 `[esp]` 就是 `buf` 的地址，`$ebp - buf` 就是 `0x6c`。
-这个偏移在不同入口下会差 8 字节（`main` 第一次被 `call` 进来 vs 我们 `ret` 进去），第 6 题会用到。
+这个偏移在不同入口下会差 8 字节（`main` 第一次被 `call` 进来 vs 我们 `ret` 进去），ret2libc3 那一章会用到。
 
 ## 5. 仓库说明
 
