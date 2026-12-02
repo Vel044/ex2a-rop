@@ -42,9 +42,7 @@
 
 ---
 
-```{=latex}
 \newpage
-```
 
 ## 2. ret2text：第一次栈溢出
 
@@ -828,9 +826,7 @@ bash scripts/verify_all.sh     # 7 道题全部跑一遍，日志在 evidence/
 
 ---
 
-```{=latex}
 \newpage
-```
 
 ## 附录 B：关键地址速查
 
