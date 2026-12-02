@@ -47,7 +47,6 @@
 
 ![Linux 进程虚拟内存的组织方式：`task_struct → mm_struct → vm_area_struct` 描述每一段虚拟内存（来源：课件 P6）](figures/lecture-p06-memlayout.png)
 
-
 ---
 
 ```{=latex}
@@ -264,9 +263,7 @@ payload 就是那 116 个字节：`b"A" * 0x70 + p32(0x0804863a)`。完整脚本
 
 - **劫持 `ret` 就是劫持 `eip`**：栈上的返回地址是一个普通数据槽，溢出能改它，程序就会"跳"过去；
 - **参数天然对齐**：这条 `movl $0x8048763,(%esp); call system` 是现成的调用序列，`call` 会自己把返回地址压栈，
-  所以 `system` 看到的 `[esp+4]` 正好是 `"/bin/sh"`，不需要额外的占位返回地址；
-
-
+  所以 `system` 看到的 `[esp+4]` 正好是 `"/bin/sh"`，不需要额外的占位返回地址。
 
 ---
 
@@ -329,7 +326,6 @@ payload = shellcode.ljust(0x70, b"A") + p32(0x0804a080)
 但它正是 `memcpy`/`strcpy` 类漏洞的典型价值：**写原语可以把数据放到任何可写地址**，
 而目标地址只需要可写，不必可执行 —— 第 6 章的 ret2libc2 里我用同样的原语（`gets`）写 `"/bin/sh"`。
 
-
 ---
 
 ## 4. ret2syscall：自己拼一次系统调用
@@ -373,7 +369,6 @@ $ grep -abo "/bin/sh" rop
 如果连 `"/bin/sh"` 也没有，就得自己写字符串（如 ret2libc2 用 `gets`，或者用 ROP 把 `/bin/sh`
 写进 bss），这就是 ret2libc2 与 ret2syscall 的组合思路。
 
-
 ---
 
 ## 5. ret2libc1：手工伪造 system 的栈帧
@@ -402,7 +397,6 @@ payload = flat(b"A"*0x70, p32(0x08048460), p32(0xcccccccc), p32(0x08048720))
 **思考**：ret2text跳的是 `secure` 中间那条 `mov [esp], 参数; call system`，
 参数自己会摆好；而这里跳的是 `system` 本体，**必须自己补一个假返回地址**，
 否则 `[esp]` 会被 `system` 当成返回地址、`[esp+4]` 就错位了。这两题的差别是理解 cdecl 的最好练习。
-
 
 ---
 
@@ -433,7 +427,6 @@ payload = flat(b"A"*0x70, p32(0x08048460), p32(0xcccccccc), p32(0x08048720))
 **思考**：这是"手动 call"的典型：想让 ROP 链连调两个 libc 函数，必须同时照顾
 "参数怎么传"和"栈怎么平"。讲义给了两种排版（方案 1 用 `gets` + `pop`，方案 2 直接
 `gets(s)` 后接 `system(buff2)`），本质都是让 `esp` 停在正确的位置。
-
 
 ---
 
@@ -506,7 +499,6 @@ buf → 返回地址 = (ebp & 0xf) + 0x68 = 0x68
   再用该 libc 跑，否则"泄露是对的、偏移是错的"，失败非常隐蔽。
 
 ---
-
 
 ---
 
