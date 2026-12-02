@@ -215,12 +215,36 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 BIN="${1:?用法: gdb32.sh <bin> [gdb -ex ...]}"
 shift || true
-PORT="${PORT:-1234}"
-qemu-i386-static -g "$PORT" "$BIN" >/dev/null 2>&1 &
+
+# 端口默认随机：上一次没退干净的 qemu 会占着 1234，导致新 qemu 起不来、gdb 连到僵死的旧桩
+PORT="${PORT:-$(python3 -c 'import socket; s=socket.socket(); s.bind(("",0)); print(s.getsockname()[1]); s.close()')}"
+
+LOG="$(mktemp /tmp/gdb32-qemu.XXXXXX.log)"
+qemu-i386-static -g "$PORT" "$BIN" >"$LOG" 2>&1 &
 QPID=$!
-trap 'kill "$QPID" 2>/dev/null || true' EXIT
-sleep 0.5
-gdb-multiarch -q "$BIN" -ex "set architecture i386" -ex "target remote localhost:$PORT" "$@"
+cleanup() { kill "$QPID" 2>/dev/null || true; }
+trap cleanup EXIT
+
+# 给桩 1 秒启动时间；顺便检查 qemu 没当场死掉（端口占用、路径错都会立刻退）
+sleep 1
+if ! kill -0 "$QPID" 2>/dev/null; then
+    echo "qemu 启动失败，日志：$LOG" >&2
+    cat "$LOG" >&2
+    exit 1
+fi
+
+set +e
+gdb-multiarch -q "$BIN" \
+    -ex "set architecture i386" \
+    -ex "set remotetimeout 20" \
+    -ex "target remote localhost:$PORT" "$@"
+RC=$?
+set -e
+if [ $RC -ne 0 ] && [ -s "$LOG" ]; then
+    echo "--- qemu 日志 ---" >&2
+    cat "$LOG" >&2
+fi
+exit $RC
 ```
 
 断在 `call gets` 上量一次：
@@ -747,8 +771,8 @@ uid=0(root) gid=0(root) groups=0(root)
 
 - 现象：`gdb ./challenges/ret2text/ret2text` 报 `Couldn't get registers: Input/output error`；
 - 原因：32 位 ELF 在这台机器上由 qemu 转译运行，`ptrace` 不可用；
-- 解决：改用 qemu 自带的 gdbstub —— `qemu-i386-static -g 1234 ./binary` 再
-  `gdb-multiarch -ex "target remote :1234"`，封装成 `scripts/gdb32.sh`。
+- 解决：改用 qemu 自带的 gdbstub —— `qemu-i386-static -g <端口> ./binary` 再
+  `gdb-multiarch -ex "target remote :<端口>"`，封装成 `scripts/gdb32.sh`（端口随机，避免残留进程占用）。
 
 **② ret2shellcode 跳 `buf2` 必然 SIGSEGV**
 
