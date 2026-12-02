@@ -94,6 +94,75 @@ def fig_ret2syscall():
     f.save("fig-ret2syscall.svg")
 
 
+# ---------------------------------------------------------------- 图：ret 之后 esp / eip 怎么走
+def fig_ret_walk():
+    """链的前三步：每次 ret 把 [esp] 装进 eip、esp 加 4。"""
+    f = Fig(900, 620)
+
+    LX, LW, CH = 100, 270, 52
+    top = 70
+    cells = [
+        ("0x90909090", "更后面的填充", GRAY),
+        ("0x08049421", "int 0x80", ORANGE),
+        ("0x00000000", "edx = 0（envp）", GREEN),
+        ("0x0806eb6a", "gadget 3", BLUE),
+        ("0x080be408", 'ebx = "/bin/sh"', GREEN),
+        ("0x00000000", "ecx = 0（argv）", GREEN),
+        ("0x0806eb91", "gadget 2", BLUE),
+        ("0x0000000b", "eax = 11 = execve 调用号", GREEN),
+        ("0x080bb196", "gadget 1", BLUE),
+        ("0x41414141", "'A'（垃圾）", ORANGE),
+    ]
+    ys = {}
+    for i, (val, note, st) in enumerate(cells):
+        y = top + i * CH
+        f.rect(LX, y, LW, CH, fill=st[0], stroke=st[1])
+        f.text(LX + 12, y + CH / 2 + 5, val, size=15, mono=True, anchor="start")
+        f.text(LX + LW + 10, y + CH / 2 + 5, note, size=11.5, anchor="start", fill="#666")
+        ys.setdefault(val, y)
+    f.text(LX, top - 14, "栈上（低地址 ↑）", size=13, anchor="start", fill="#555")
+
+    RX, RW, RH = 560, 320, 126
+    steps = [
+        ("① main 的 ret 执行后", [
+            "eip = 0x080bb196 (pop eax)",
+            "esp = ebp+8  → [esp] = 0xb",
+            "eax = ?",
+        ]),
+        ("② pop eax", [
+            "eax = [esp] = 0xb  esp += 4",
+            "esp = ebp+12 → [esp] = 0x0806eb91",
+            "eip = 0x080bb197 (ret)",
+        ]),
+        ("③ ret", [
+            "eip = [esp] = 0x0806eb91",
+            "esp = ebp+16 → [esp] = 0",
+            "跳到 pop ecx ; pop ebx ; ret",
+        ]),
+    ]
+    for k, (title, rows) in enumerate(steps):
+        y = 52 + k * (RH + 12)
+        f.rect(RX, y, RW, RH, fill="#fbfcfe", stroke="#cccccc", rx=10)
+        f.text(RX + RW / 2, y + 26, title, size=15, weight="bold")
+        f.lines(RX + 16, y + 56, rows, size=11.5, lh=23, anchor="start", mono=True)
+
+    gy = 52 + 3 * (RH + 12)
+    f.rect(RX, gy, RW, 92, fill="#eaf4ea", stroke="#4a8c5a", rx=10)
+    f.text(RX + RW / 2, gy + 24, "ret 只做两件事", size=14, weight="bold")
+    f.lines(RX + 16, gy + 50,
+            ["eip = *(uint32_t *)esp;  esp += 4;",
+             "下一步去哪，全看栈上那一格写了什么"],
+            size=11.5, lh=22, anchor="start")
+
+    for k, key in enumerate(["0x080bb196", "0x0000000b", "0x0806eb91"]):
+        y = ys[key] + CH / 2
+        x = LX - 10 - k * 24
+        f.arrow(x, y, LX + 4, y, color="#c0392b", sw=1.5)
+        f.text(x - 4, y - 8, "①②③"[k], size=13, anchor="end", fill="#c0392b")
+
+    f.save("fig-ret-walk.svg")
+
+
 # ---------------------------------------------------------------- 图 5 ret2libc1
 def fig_ret2libc1():
     f = Fig(900, 225)
@@ -165,31 +234,97 @@ def fig_ret2libc3():
     f.save("fig-ret2libc3.svg")
 
 
-# ---------------------------------------------------------------- 图 8 延迟绑定
-def fig_delay_binding():
-    f = Fig(800, 470)
-    steps = [
-        "调用 puts@plt（第一次调用）",
-        "jmp *GOT[puts]：GOT 里还是“PLT 桩的下一条指令”",
-        "push reloc_index    ; 重定位下标",
-        "jmp PLT0 → push link_map; jmp *GOT[2]",
-        "_dl_runtime_resolve → _dl_fixup",
-        "取 Elf32_Rel → 按 r_info 找 Elf32_Sym → 按 st_name 查字符串",
-        "真实地址写回 GOT[puts]，然后跳到 puts",
+# ---------------------------------------------------------------- 图 8 ret2dlresolve 的栈
+def fig_dl_read():
+    rows = [
+        ("0x90", "0x0804ae24", 'system 的参数："/bin/sh" 的地址', GREEN),
+        ("0x8c", "'haaa'", "system 的返回地址（随便填）", GRAY),
+        ("0x88", "0x00002af8", "reloc_index：JMPREL + 0x2af8 落在 bss", ORANGE),
+        ("0x84", "0x08048370", "PLT0：进入 _dl_runtime_resolve", BLUE),
+        ("0x80", "0x0000002c", "read 的长度 = 44", GREEN),
+        ("0x7c", "0x0804ae00", ["read 的缓冲区：bss 里放伪造结构",
+                                "bss 是 NOBITS 段，存放未初始化的全局/静态变量"], GREEN),
+        ("0x78", "0x00000000", "read 的 fd = 0（stdin）", GREEN),
+        ("0x74", "0x0804836a", ["read 的返回地址：add esp,8; pop ebx; ret",
+                                "弹掉 read 的三个参数后，ret 落到 0x84 的 PLT0"], BLUE),
+        ("0x70", "0x08048390", "read@plt —— vuln 的 ret 第一跳落在这里", ORANGE),
+        ("", "'A' * 0x70", "填到返回地址，112 字节", GRAY),
     ]
-    y = 26
-    for i, s in enumerate(steps):
-        st = ORANGE if i in (2, 4) else (GREEN if i == 6 else BLUE)
-        f.rect(16, y, 500, 38, fill=st[0], stroke=st[1], rx=6)
-        f.text(266, y + 25, s, size=13)
-        if i < len(steps) - 1:
-            f.arrow(266, y + 39, 266, y + 56, color="#8a8a8a", sw=1.4)
-        y += 56
-    box(f, 536, 40, 250, 120, ["链接器只信 .rel.plt", "里的“数据”", "——不检查它是不是", "程序自带的"],
-        style=ORANGE, fs=12.5)
-    f.text(400, 452, "第一次调用之后，GOT 里就是真实地址，后续调用不再走解析",
-           size=11.5, fill="#555")
-    f.save("fig-delay-binding.svg")
+    CH, GAP = 48, 12
+    f = Fig(900, 60 + len(rows) * (CH + GAP) + 56)
+    LX, LW = 152, 300
+
+    ys = []
+    for i, (off, val, note, st) in enumerate(rows):
+        y = 56 + i * (CH + GAP)
+        ys.append(y)
+        f.rect(LX, y, LW, CH, fill=st[0], stroke=st[1])
+        f.text(LX + 12, y + CH / 2 + 5, val, size=14, mono=True, anchor="start")
+        if isinstance(note, list):
+            f.lines(LX + LW + 12, y + CH / 2 - 6, note, size=11.5, lh=17, anchor="start", fill="#555")
+        else:
+            f.text(LX + LW + 12, y + CH / 2 + 5, note, size=12, anchor="start", fill="#555")
+        if off:
+            f.text(LX - 14, y + CH / 2 + 5, off, size=12.5, mono=True, anchor="end", fill="#333")
+
+    def group(first, last, label, color):
+        y1, y2 = ys[first], ys[last] + CH
+        x = 70
+        f.path(f"M {x+8} {y1} L {x} {y1} L {x} {y2} L {x+8} {y2}", color=color, sw=1.4)
+        f.text(x - 6, (y1 + y2) / 2 + 5, label, size=13, anchor="end", fill=color)
+
+    group(4, 8, "第一段", "#3b6ea5")
+    group(0, 3, "第二段", "#4a8c5a")
+
+    f.text(LX, 40, "栈上（低地址在下）", size=12.5, anchor="start", fill="#555")
+    f.text(20, f.h - 18, "第一段：先把 44 字节伪造结构写进 bss；第二段：让 PLT0 按 0x2af8 解析 system 并调用",
+           size=12, anchor="start", fill="#444")
+    f.save("fig-dl-read.svg")
+
+
+# ---------------------------------------------------------------- 图：44 字节结构
+def fig_dl_payload():
+    f = Fig(900, 380)
+    BP = 12
+    X0, Y, H = 150, 190, 96
+
+    segs = [
+        ("+0x00", 8, "strtab", ['"system\\0"'], GREEN),
+        ("+0x08", 4, "填充", ["caaa"], GRAY),
+        ("+0x0c", 16, "Elf32_Sym", ["st_name", "st_value", "st_size", "info"], BLUE),
+        ("+0x1c", 8, "Elf32_Rel", ["r_offset", "r_info"], ORANGE),
+        ("+0x24", 8, "参数", ['"/bin/sh\\0"'], GREEN),
+    ]
+
+    def x_of(off):
+        return X0 + off * BP
+
+    for off, n, title, cells, st in segs:
+        x = x_of(int(off, 16))
+        w = n * BP
+        f.rect(x, Y, w, H, fill=st[0], stroke=st[1], rx=4)
+        f.text(x + w / 2, Y + 20, title, size=12, weight="bold")
+        f.text(x + w / 2, Y + H + 22, off, size=12, mono=True, fill="#333")
+        for k, c in enumerate(cells):
+            cw = w / len(cells)
+            if len(cells) > 1:
+                f.line(x + k * cw, Y + 30, x + k * cw, Y + H, color="#ffffff", sw=1.2)
+            f.text(x + k * cw + cw / 2, Y + H / 2 + 22, c, size=11, mono=len(cells) == 1)
+
+    # 两条水平箭头，各占一行，互不交叉
+    f.arrow(x_of(0x0e) - 6, Y - 14, x_of(0x06), Y - 14, color="#3b6ea5", sw=1.3)
+    f.text(x_of(0x0a), Y - 24, "st_name = 0x2b94", size=11.5, fill="#3b6ea5")
+
+    f.arrow(x_of(0x22) - 6, Y - 40, x_of(0x16), Y - 40, color="#c0392b", sw=1.3)
+    f.text(x_of(0x1a), Y - 50, "r_info = 0x0002c407（sym_index = 0x2c4）", size=11.5, fill="#c0392b")
+
+    f.lines(X0, Y + H + 52,
+            ["r_offset = 0x0804ae00：链接器把解析出的 system 地址写到这里",
+             "第二段用 +0x24 处的字符串当 system 的参数（地址 0x0804ae24）"],
+            size=11.5, lh=20, anchor="start", fill="#555")
+
+    f.text(X0, 36, "read 写进 0x0804ae00 的 44 字节", size=13, anchor="start", fill="#333")
+    f.save("fig-dl-payload.svg")
 
 
 # ---------------------------------------------------------------- 图 9 伪造结构
@@ -211,29 +346,6 @@ def fig_fake_reloc():
     box(f, 600, 112, 205, 66, ["_dl_fixup 解析出", "system 并直接调用"], style=BLUE, fs=12.5)
     f.arrow(564, 66, 596, 122, color="#c0392b", sw=1.4)
     f.save("fig-fake-reloc.svg")
-
-
-# ---------------------------------------------------------------- 图 10 ROP 阶梯
-def fig_ladder():
-    f = Fig(800, 210)
-    items = [("ret2text", "复用现成调用"), ("ret2shellcode", "自己提供代码"),
-             ("ret2syscall", "自己发系统调用"), ("ret2libc1", "复用 libc 函数"),
-             ("ret2libc2", "自己补字符串"), ("ret2libc3", "自己泄露基址"),
-             ("ret2dlresolve", "骗动态链接器")]
-    w, gap = 103, 6
-    for i, (t1, t2) in enumerate(items):
-        x = 8 + i * (w + gap)
-        st = ORANGE if i == 6 else (GREEN if i == 5 else BLUE)
-        f.rect(x, 60, w, 80, fill=st[0], stroke=st[1], rx=8)
-        f.text(x + w / 2, 92, t1, size=11, mono=True)
-        f.text(x + w / 2, 118, t2, size=10.5, fill="#444")
-        if i < len(items) - 1:
-            f.arrow(x + w + 1, 100, x + w + gap - 1, 100, color="#8a8a8a", sw=1.2, head=5)
-    f.text(400, 40, "难度递增：复用 → 自造 → 泄露 → 骗链接器", size=13, fill="#333")
-    f.text(400, 172, "每一级都在补上一级缺的“要素”：代码、系统调用、参数、字符串、地址、重定位",
-           size=11.5, fill="#555")
-    f.save("fig-ladder.svg")
-
 
 
 def fig_frame_layout():
@@ -286,4 +398,5 @@ def fig_frame_layout():
 if __name__ == "__main__":
     fig_frame(); fig_ret2text(); fig_ret2shellcode(); fig_ret2syscall()
     fig_ret2libc1(); fig_ret2libc2(); fig_ret2libc3()
-    fig_delay_binding(); fig_fake_reloc(); fig_ladder(); fig_frame_layout()
+    fig_dl_read(); fig_dl_payload(); fig_fake_reloc(); fig_frame_layout()
+    fig_ret_walk()
