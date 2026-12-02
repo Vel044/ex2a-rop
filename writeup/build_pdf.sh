@@ -9,7 +9,9 @@ command -v xelatex >/dev/null || { echo "需要 xelatex（MacTeX/TeX Live）"; e
 
 pandoc writeup.md -s -o report.tex --no-highlight -H preamble.tex \
   -V CJKmainfont="PingFang SC" -V mainfont="PingFang SC" \
-  -V geometry:a4paper -V fontsize=10pt -V colorlinks=true
+  -V geometry:a4paper \
+  -V geometry:margin=2cm -V geometry:footskip=0.9cm \
+  -V fontsize=10pt -V colorlinks=true
 
 # pandoc 生成的是 LaTeX 原生 verbatim（不会自动折行），换成 fvextra 的 Verbatim
 python3 - <<'PY'
