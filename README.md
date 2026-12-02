@@ -98,7 +98,7 @@ bash scripts/verify_all.sh
 | 6 | ret2libc3 | NX | `system` 与 `"/bin/sh"` **都没有** | `puts@plt` 泄 `__libc_start_main@got` → 算 libc 基址 → 二次 ROP 打 `system` | ✅ shell |
 | 7 | ret2dlresolve | NX, Partial RELRO | 二进制里没有 `system`，也没有 libc 泄露点 | 在 bss 伪造 `Elf32_Rel/Elf32_Sym/strtab`，调 `plt0` 让动态链接器解析出 `system` | ✅ shell |
 
-报告正文（25 页 PDF）在 `俞乐楠_202628013229090_ex2A_report.pdf`，
+报告正文（28 页 PDF）在 `俞乐楠_202628013229090_ex2A_report.pdf`，
 源文件是 `writeup/writeup.md`，插图在 `writeup/figures/`（SVG 源 + PNG，可用 `make_figures.py` 重画）。
 
 统一的栈帧位置：`main`（或 `pwn200` 的 `vuln`）里 `buf` 位于 `ebp-0x6c`，
