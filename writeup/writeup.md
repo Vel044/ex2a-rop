@@ -7,8 +7,6 @@
 
 ---
 
----
-
 ## 0. 摘要
 
 本实验在 32 位 x86 Linux 上复现了 6 个由易到难的栈溢出 ROP 利用：
@@ -25,8 +23,6 @@
 利用 `PLT0` 把"重定位请求"交给动态链接器，让 `_dl_runtime_resolve` 把 `system` 解析出来并直接调用。
 
 7 道题全部拿到 shell。
-
----
 
 ---
 
@@ -267,8 +263,6 @@ payload 就是那 116 个字节：`b"A" * 0x70 + p32(0x0804863a)`。完整脚本
 
 ---
 
----
-
 ## 3. ret2shellcode：让数据段变得可执行
 
 **保护**：Partial RELRO / No canary / **NX 关闭**（`GNU_STACK = RWE`，即用 `-z execstack` 编译）/ No PIE。
@@ -497,8 +491,6 @@ buf → 返回地址 = (ebp & 0xf) + 0x68 = 0x68
   本题我用的就是"跑程序的那一份 libc"（`/lib/i386-linux-gnu/libc.so.6`），所以偏移一定对。
 - 若题目给了 `libc.so` 但运行环境版本不同，正确做法是 `patchelf --set-interpreter` 配对应 ld-linux
   再用该 libc 跑，否则"泄露是对的、偏移是错的"，失败非常隐蔽。
-
----
 
 ---
 
@@ -753,8 +745,6 @@ uid=0(root) gid=0(root) groups=0(root)
 
 ---
 
----
-
 ## 9. 实验中的问题与解决
 
 本实验真正花时间的是下面 5 个坑，每一个都是"看起来成功、实际上不对"的那类问题。
@@ -813,8 +803,6 @@ uid=0(root) gid=0(root) groups=0(root)
 
 ---
 
----
-
 ## 10. 总结
 
 ![七道题构成的 ROP 阶梯：每一级都在补上一级缺少的"要素"](figures/fig-ladder.png)
@@ -828,8 +816,6 @@ uid=0(root) gid=0(root) groups=0(root)
   2. **`checksec` 不等于运行时事实**，`.bss` 能否执行要看页权限与内核人格；
   3. **失败要能看到原因**：`gdb` 用不了就换 gdbstub，`read` 不生效就用 `strace` 看返回值，
      能定位的问题才叫"复现"。
-
----
 
 ---
 
