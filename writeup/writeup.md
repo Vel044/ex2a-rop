@@ -298,6 +298,8 @@ $ PROVE=1 python3 exploits/ret2text.py    # 自动执行 id 并校验结果
 
 拿到 `uid=0(root)`，说明 `main` 的返回地址确实被改成了 `0x0804863a`，`system("/bin/sh")` 跑起来了。
 
+（`exit` 之后靶程序会再崩一次，这是正常的：返回地址已经被改掉，shell 退出后回不到原来的 `main`。）
+
 ## 3. ret2shellcode：让数据段变得可执行
 
 **保护**：Partial RELRO / No canary / **NX 关闭**（`GNU_STACK = RWE`，即用 `-z execstack` 编译）/ No PIE。

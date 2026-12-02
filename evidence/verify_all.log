@@ -6,7 +6,7 @@
 发行版    : "Ubuntu 22.04.5 LTS"
 glibc     : ldd (Ubuntu GLIBC 2.35-0ubuntu3.18) 2.35
 32 位加载器: /usr/lib/i386-linux-gnu/ld-linux.so.2
-执行方式  : 32 位 ELF 由内核 binfmt_misc + 模拟器执行（本机为 Apple Silicon，无原生 IA32）；
+执行方式  : 32 位 ELF 由 qemu 转译运行；
             所以直接 gdb ./binary 会报 'Couldn't get registers'，需用 scripts/gdb32.sh（qemu gdbstub）
 .bss 可执行: 否（现代内核/容器的 READ_IMPLIES_EXEC 不生效）
             -> ret2shellcode 需要先运行 scripts/make_data_exec.py 生成数据段可执行的副本
@@ -16,8 +16,8 @@ ROPgadget : Version:        ROPgadget v7.7
 ################ ret2text ################
 $ python3 exploits/ret2text.py PROVE=1
 [x] Starting local process './challenges/ret2text/ret2text'
-[+] Starting local process './challenges/ret2text/ret2text': pid 69
-[*] Process './challenges/ret2text/ret2text' stopped with exit code -11 (SIGSEGV) (pid 69)
+[+] Starting local process './challenges/ret2text/ret2text': pid 108
+[*] Process './challenges/ret2text/ret2text' stopped with exit code -11 (SIGSEGV) (pid 108)
 
 Maybe I will tell you next time !__PWNED_RET2TEXT__
 uid=0(root) gid=0(root) groups=0(root)
@@ -29,8 +29,8 @@ qemu: uncaught target signal 11 (Segmentation fault) - core dumped
 $ python3 exploits/ret2shellcode.py PROVE=1
 [*] shellcode length = 44
 [x] Starting local process './challenges/ret2shellcode/ret2shellcode_exec'
-[+] Starting local process './challenges/ret2shellcode/ret2shellcode_exec': pid 94
-[*] Process './challenges/ret2shellcode/ret2shellcode_exec' stopped with exit code 0 (pid 94)
+[+] Starting local process './challenges/ret2shellcode/ret2shellcode_exec': pid 133
+[*] Process './challenges/ret2shellcode/ret2shellcode_exec' stopped with exit code 0 (pid 133)
  !!!
 bye bye ~__PWNED_RET2SHELLCODE__
 uid=0(root) gid=0(root) groups=0(root)
@@ -40,8 +40,8 @@ uid=0(root) gid=0(root) groups=0(root)
 ################ ret2syscall ################
 $ python3 exploits/ret2syscall.py PROVE=1
 [x] Starting local process './challenges/ret2syscall/rop'
-[+] Starting local process './challenges/ret2syscall/rop': pid 109
-[*] Process './challenges/ret2syscall/rop' stopped with exit code 0 (pid 109)
+[+] Starting local process './challenges/ret2syscall/rop': pid 148
+[*] Process './challenges/ret2syscall/rop' stopped with exit code 0 (pid 148)
 
 __PWNED_RET2SYSCALL__
 uid=0(root) gid=0(root) groups=0(root)
@@ -51,8 +51,8 @@ uid=0(root) gid=0(root) groups=0(root)
 ################ ret2libc1 ################
 $ python3 exploits/ret2libc1.py PROVE=1
 [x] Starting local process './challenges/ret2libc1/ret2libc1'
-[+] Starting local process './challenges/ret2libc1/ret2libc1': pid 124
-[*] Process './challenges/ret2libc1/ret2libc1' stopped with exit code -11 (SIGSEGV) (pid 124)
+[+] Starting local process './challenges/ret2libc1/ret2libc1': pid 163
+[*] Process './challenges/ret2libc1/ret2libc1' stopped with exit code -11 (SIGSEGV) (pid 163)
 
 __PWNED_RET2LIBC1__
 uid=0(root) gid=0(root) groups=0(root)
@@ -63,8 +63,8 @@ qemu: uncaught target signal 11 (Segmentation fault) - core dumped
 ################ ret2libc2 ################
 $ python3 exploits/ret2libc2.py PROVE=1
 [x] Starting local process './challenges/ret2libc2/ret2libc2'
-[+] Starting local process './challenges/ret2libc2/ret2libc2': pid 142
-[*] Process './challenges/ret2libc2/ret2libc2' stopped with exit code -11 (SIGSEGV) (pid 142)
+[+] Starting local process './challenges/ret2libc2/ret2libc2': pid 181
+[*] Process './challenges/ret2libc2/ret2libc2' stopped with exit code -11 (SIGSEGV) (pid 181)
 __PWNED_RET2LIBC2__
 uid=0(root) gid=0(root) groups=0(root)
 qemu: uncaught target signal 11 (Segmentation fault) - core dumped
@@ -75,9 +75,9 @@ qemu: uncaught target signal 11 (Segmentation fault) - core dumped
 $ python3 exploits/ret2libc3.py PROVE=1
 [*] libc = /lib/i386-linux-gnu/libc.so.6 | __libc_start_main=0x21560 system=0x48180 /bin/sh=0x1bd0d5
 [x] Starting local process './challenges/ret2libc3/ret2libc3'
-[+] Starting local process './challenges/ret2libc3/ret2libc3': pid 160
+[+] Starting local process './challenges/ret2libc3/ret2libc3': pid 199
 [+] __libc_start_main = 0x40863560 ; libc base = 0x40842000
-[*] Process './challenges/ret2libc3/ret2libc3' stopped with exit code -11 (SIGSEGV) (pid 160)
+[*] Process './challenges/ret2libc3/ret2libc3' stopped with exit code -11 (SIGSEGV) (pid 199)
 __PWNED_RET2LIBC3__
 uid=0(root) gid=0(root) groups=0(root)
 qemu: uncaught target signal 11 (Segmentation fault) - core dumped
@@ -99,8 +99,8 @@ $ python3 exploits/ret2dlresolve.py PROVE=1
     0x001c:          b'haaa' <return address>
     0x0020:        0x804ae24 arg0
 [x] Starting local process './challenges/ret2dlresolve/32/partial-relro/main_partial_relro_32'
-[+] Starting local process './challenges/ret2dlresolve/32/partial-relro/main_partial_relro_32': pid 178
-[*] Process './challenges/ret2dlresolve/32/partial-relro/main_partial_relro_32' stopped with exit code -11 (SIGSEGV) (pid 178)
+[+] Starting local process './challenges/ret2dlresolve/32/partial-relro/main_partial_relro_32': pid 217
+[*] Process './challenges/ret2dlresolve/32/partial-relro/main_partial_relro_32' stopped with exit code -11 (SIGSEGV) (pid 217)
 __PWNED_RET2DLRESOLVE__
 uid=0(root) gid=0(root) groups=0(root)
 qemu: uncaught target signal 11 (Segmentation fault) - core dumped
