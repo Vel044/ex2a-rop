@@ -235,7 +235,55 @@ def fig_ladder():
     f.save("fig-ladder.svg")
 
 
+
+def fig_frame_layout():
+    """main 的栈帧：从 esp 到 ebp，标出 16+12+100=0x80 与 0x70"""
+    from svgkit import esc
+
+    def vtext(x, y, t, size=17, fill="#3b6ea5"):
+        f.parts.append(
+            f'<text x="{x}" y="{y}" transform="rotate(-90 {x} {y})" '
+            f'font-family="PingFang SC, Helvetica, sans-serif" font-size="{size}" '
+            f'fill="{fill}" text-anchor="middle">{esc(t)}</text>'
+        )
+
+    def vbracket(x, y1, y2, color):
+        f.path(f"M {x+12} {y1} L {x} {y1} L {x} {y2} L {x+12} {y2}", color=color, sw=1.4)
+
+    f = Fig(900, 600)
+    L, R, W = 300, 600, 300
+    rows = [
+        (70, 44, "返回地址", "", "4 B", "#fdecea", "#c0392b", "ebp+4"),
+        (114, 44, "保存的 ebp", "", "4 B", "#eef0f3", "#9aa0a6", "ebp"),
+        (158, 56, "对齐空隙", "", "8 B", "#fbfbfb", "#bbbbbb", "ebp-8"),
+        (214, 210, "buf[100]", "0x64 = 100 字节，gets 从这里开始写", "", "#eef3fa", "#3b6ea5", "ebp-0x6c"),
+        (424, 50, "填充", "", "12 B", "#fbfbfb", "#bbbbbb", "ebp-0x78"),
+        (474, 70, "出参区", "", "16 B", "#eaf4ea", "#4a8f4a", "esp = ebp-0x88"),
+    ]
+    for y, h, title, sub, right, fill, stroke, off in rows:
+        f.rect(L, y, W, h, fill=fill, stroke=stroke)
+        if sub:
+            f.text(L + W / 2, y + h / 2 - 8, title, size=24, weight="bold")
+            f.text(L + W / 2, y + h / 2 + 22, sub, size=17)
+        else:
+            f.text(L + W / 2, y + h / 2 + 8, title, size=22, weight="bold")
+        f.text(L - 16, y + 28, off, size=18, anchor="end", mono=True)
+        if right:
+            f.text(R + 16, y + h / 2 + 7, right, size=18, anchor="start")
+
+    f.text(L - 16, 52, "高地址", size=16, anchor="end", fill="#8a8a8a")
+    f.text(L - 16, 566, "低地址", size=16, anchor="end", fill="#8a8a8a")
+
+    # 0x70：buf 起点 → 返回地址起点
+    vbracket(170, 114, 424, "#c0392b")
+    vtext(153, 269, "0x70 = 0x6c + 4", 17, "#c0392b")
+    # 0x80：esp → buf 末尾
+    vbracket(105, 214, 544, "#3b6ea5")
+    vtext(88, 379, "0x80 = 16 + 12 + 100", 17, "#3b6ea5")
+
+    f.save("fig-frame-layout.svg")
+
 if __name__ == "__main__":
     fig_frame(); fig_ret2text(); fig_ret2shellcode(); fig_ret2syscall()
     fig_ret2libc1(); fig_ret2libc2(); fig_ret2libc3()
-    fig_delay_binding(); fig_fake_reloc(); fig_ladder()
+    fig_delay_binding(); fig_fake_reloc(); fig_ladder(); fig_frame_layout()

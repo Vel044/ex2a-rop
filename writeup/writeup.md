@@ -190,6 +190,9 @@ void secure(void) {
 
 `0x1c` = 16（出参区）+ 12（填充），所以 `buf = esp + 0x1c`。
 
+![main 的栈帧：esp 往上依次是 16 字节出参区、12 字节填充、100 字节 buf、8 字节对齐空隙、保存的 ebp 和返回地址](figures/fig-frame-layout.png)
+
+
 于是 `buf` 写满 100 字节后，还要再越过对齐空隙和保存的 `ebp`，才够到返回地址：
 
 ```
