@@ -304,7 +304,7 @@ uid=0(root) gid=0(root) groups=0(root)
 
 ## 3. ret2shellcode：让数据段变得可执行
 
-**保护**：Partial RELRO / No canary / **NX 关闭**（`GNU_STACK = RWE`，即用 `-z execstack` 编译）/ No PIE。
+这题是用 `-z execstack` 编译的（`GNU_STACK = RWE`），**栈**在 ELF 里被标成可执行——这是它和后面几道题最大的不同。
 
 **漏洞**：
 
@@ -363,7 +363,7 @@ payload = shellcode.ljust(0x70, b"A") + p32(0x0804a080)
 
 ## 4. ret2syscall：自己拼一次系统调用
 
-**保护**：NX enabled，**静态链接**（`rop` 里带完整 libc），没有 `system`，但数据段有 `"/bin/sh"`。
+这题是**静态链接**的：`rop` 里带着完整 libc，所以程序里没有 `system`，但数据段里有一条现成的 `"/bin/sh"`。
 
 x86-32 系统调用走 `int 0x80`，`eax = 系统调用号`，参数依次在 `ebx, ecx, edx, esi, edi, ebp`。
 `execve` 是 11 号，`execve("/bin/sh", NULL, NULL)` 需要：
@@ -406,7 +406,7 @@ $ grep -abo "/bin/sh" rop
 
 ## 5. ret2libc1：手工伪造 system 的栈帧
 
-**保护**：NX enabled；`secure()` 里有 `system("shell!?")`（参数不对），`rodata` 里有 `"/bin/sh"`。
+`secure()` 里有 `system("shell!?")`——参数是错的；但 `rodata` 里有现成的 `"/bin/sh"`。
 
 ```asm
 08048460 <system@plt>:          ; PLT 表项，地址固定
@@ -435,7 +435,7 @@ payload = flat(b"A"*0x70, p32(0x08048460), p32(0xcccccccc), p32(0x08048720))
 
 ## 6. ret2libc2：先用 gets 写字符串
 
-**保护**：NX enabled；有 `system@plt`，**所有段里都没有 `"/bin/sh"`**；bss 里有个 `buf2`。
+程序里有 `system@plt`，但**所有段里都没有 `"/bin/sh"`**；bss 里有个 `buf2`。
 
 要素缺一个：需要一个"可读可写"的位置放字符串（不需要可执行，因为不在那里执行代码）。
 正好程序里有 `gets@plt`，可以让它把 `"/bin/sh"` 读进 `buf2`。问题是：`gets` 也是真函数，
@@ -465,7 +465,7 @@ payload = flat(b"A"*0x70, p32(0x08048460), p32(0xcccccccc), p32(0x08048720))
 
 ## 7. ret2libc3：泄露 libc 基址再打第二轮
 
-**保护**：NX enabled；没有 `system`，没有 `"/bin/sh"`，只有 `gets` 溢出。
+程序里既没有 `system`，也没有 `"/bin/sh"`，唯一的漏洞还是 `gets`。
 
 **泄露思路**：`puts(addr)` 会把 `addr` 指向的内存当字符串输出，直到 `\0`。
 所以让 `puts@plt` 去打印 `__libc_start_main@got` 的内容，就得到了该函数在运行时的真实地址；
