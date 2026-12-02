@@ -96,7 +96,7 @@ int main(void)
 
 先看它是个什么程序：
 
-```
+```shell
 $ file challenges/ret2text/ret2text
 challenges/ret2text/ret2text: ELF 32-bit LSB executable, Intel 80386, version 1 (SYSV), dynamically linked, interpreter /lib/ld-linux.so.2, for GNU/Linux 2.6.24, BuildID[sha1]=4f13f004f23ea39d28ca91f2bb83110b4b73713f, with debug_info, not stripped
 $ pwn checksec challenges/ret2text/ret2text
