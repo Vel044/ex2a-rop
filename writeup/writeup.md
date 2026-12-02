@@ -33,6 +33,13 @@
 | libc | glibc 2.35（Ubuntu 22.04 i386） |
 | 工具 | gcc-multilib、gdb（+ gdb-multiarch）、pwntools 4.13.1、ROPgadget 7.7、patchelf、binutils |
 
+环境用 Docker 起，当前目录挂到容器的 `/work`，之后所有命令都在容器里执行：
+
+```bash
+./docker/build.sh && ./docker/shell.sh      # 宿主机：构建（有缓存则几秒）并进入容器
+python3 scripts/check_env.py                # 容器内：确认工具链可用
+```
+
 ---
 
 32 位进程的地址空间由内核用 `mm_struct` / `vm_area_struct` 组织，代码、数据、共享库各占一段。
