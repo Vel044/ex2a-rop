@@ -17,8 +17,8 @@
 
 % ---- 版面 ----
 \usepackage{microtype}
-\linespread{1.12}
-\setlength{\parskip}{3pt}
+\linespread{1.08}
+\setlength{\parskip}{2.5pt}
 \usepackage{enumitem}
 \setlist{itemsep=2pt, topsep=3pt, parsep=2pt}
 
@@ -26,3 +26,10 @@
 \usepackage{etoolbox}
 \AtBeginEnvironment{longtable}{\small}
 \renewcommand{\arraystretch}{1.18}
+
+% ---- 高亮代码块：上下留白，避免和正文贴在一起 ----
+\AtBeginEnvironment{Shaded}{\vspace{3pt}}
+\AfterEndEnvironment{Shaded}{\vspace{3pt}}
+
+% ---- 高亮代码块也要能自动折行（否则超长命令会顶出右边界）----
+\RecustomVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\}, breaklines=true, breakanywhere=true}

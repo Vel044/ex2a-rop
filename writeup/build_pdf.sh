@@ -7,7 +7,7 @@ OUT="${1:-../../俞乐楠_202628013229090_ex2A_report.pdf}"
 command -v pandoc >/dev/null || { echo "需要 pandoc"; exit 1; }
 command -v xelatex >/dev/null || { echo "需要 xelatex（MacTeX/TeX Live）"; exit 1; }
 
-pandoc writeup.md -s -o report.tex --no-highlight -H preamble.tex \
+pandoc writeup.md -s -o report.tex -H preamble.tex --highlight-style=tango \
   -V CJKmainfont="PingFang SC" -V mainfont="PingFang SC" \
   -V geometry:a4paper \
   -V geometry:margin=2cm -V geometry:footskip=0.9cm \
