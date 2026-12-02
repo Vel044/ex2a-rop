@@ -9,20 +9,17 @@
 
 ## 0. 摘要
 
-本实验在 32 位 x86 Linux 上复现了 6 个由易到难的栈溢出 ROP 利用：
+本实验在 32 位 x86 Linux 上复现了 7 道栈溢出利用：
 
 1. **ret2text**：直接跳进程内已有的 `system("/bin/sh")` 代码；
 2. **ret2shellcode**：跳到自己写到可执行内存里的 shellcode；
 3. **ret2syscall**：手拼 `pop` gadget + `int 0x80` 完成 `execve("/bin/sh", 0, 0)`；
 4. **ret2libc1**：跳 `system@plt`，手工伪造 cdecl 参数帧；
 5. **ret2libc2**：二进制里没有 `"/bin/sh"`，先用 `gets` 把字符串写进 bss，再 `system(buf2)`；
-6. **ret2libc3**：连 `system` 都没有，用 `puts@plt` 泄露 `__libc_start_main@got`，算 libc 基址后二次 ROP。
-
-在此之上完成 CTF-Wiki **高级 ROP** 选做题一道：**ret2dlresolve（2015 XDCTF pwn200, partial RELRO）**。
-它不依赖任何 libc 泄露，而是在可写的 bss 里伪造 `Elf32_Rel / Elf32_Sym / 字符串表`，
-利用 `PLT0` 把"重定位请求"交给动态链接器，让 `_dl_runtime_resolve` 把 `system` 解析出来并直接调用。
-
-7 道题全部拿到 shell。
+6. **ret2libc3**：连 `system` 都没有，用 `puts@plt` 泄露 `__libc_start_main@got`，算 libc 基址后二次 ROP；
+7. **ret2dlresolve（2015 XDCTF pwn200，Partial RELRO）**：CTF-Wiki 高级 ROP 选做题。不依赖任何 libc
+   泄露，而是在可写的 bss 里伪造 `Elf32_Rel / Elf32_Sym / 字符串表`，利用 `PLT0` 把"重定位请求"
+   交给动态链接器，让 `_dl_runtime_resolve` 把 `system` 解析出来并直接调用。
 
 ---
 
