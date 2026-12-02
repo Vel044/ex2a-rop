@@ -42,8 +42,6 @@
 
 ---
 
-\newpage
-
 ## 2. ret2text：第一次栈溢出
 
 ### 2.1 题干
@@ -825,8 +823,6 @@ bash scripts/verify_all.sh     # 7 道题全部跑一遍，日志在 evidence/
 ```
 
 ---
-
-\newpage
 
 ## 附录 B：关键地址速查
 
