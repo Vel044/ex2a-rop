@@ -14,3 +14,9 @@ challenges/ret2shellcode/ret2shellcode_exec
 # 绘图脚本缓存
 writeup/figures/__pycache__/
 writeup/report.*
+
+# 录屏与课程提交包
+/*.mp4
+/*.mov
+/*.mkv
+/*_EX2A.zip
